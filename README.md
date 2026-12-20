@@ -15,11 +15,10 @@ itself has no Omarchy, Hyprland or NVIDIA dependency.
 
 ## Install on Omarchy
 
-Once hosted on GitHub, replace `OWNER` with the repository owner and run
-this in a terminal.
+Run this in a terminal to build and install Purrview for your account.
 
 ```sh
-git clone --depth 1 https://github.com/OWNER/purrview.git && sh purrview/install.sh --omarchy
+git clone --depth 1 https://github.com/nitori/purrview.git && sh purrview/install.sh --omarchy
 ```
 
 From an existing checkout, run `sh install.sh --omarchy`. Omarchy installs
