@@ -7,11 +7,19 @@ use anyhow::{Context, Result};
 use sdl3::audio::{AudioFormat, AudioSpec, AudioStreamOwner};
 
 // Five milliseconds of stereo PCM at 48 kHz.
-const SAMPLES: usize = 240 * 2;
+const FRAMES: usize = 240;
+const SAMPLES: usize = FRAMES * 2;
+const BYTES_PER_FRAME: i32 = size_of::<[i16; 2]>() as i32;
+// PipeWire may consume 1024 frames at once. Allow another two capture periods
+// for scheduling jitter before starting playback.
+const PREFILL: i32 = 1024 + 2 * FRAMES as i32;
+const MAX_QUEUED: i32 = 2 * PREFILL;
 
 pub struct Playback {
     stream: AudioStreamOwner,
     input: Receiver<([i16; SAMPLES], usize)>,
+    playing: bool,
+    muted: bool,
 }
 
 impl Playback {
@@ -24,8 +32,8 @@ impl Playback {
             params.set_format(Format::s16())?;
             params.set_channels(2)?;
             params.set_rate(48000, ValueOr::Nearest)?;
-            params.set_period_size_near(240, ValueOr::Nearest)?;
-            params.set_buffer_size_near(960)?;
+            params.set_period_size_near(FRAMES as i64, ValueOr::Nearest)?;
+            params.set_buffer_size_near(8 * FRAMES as i64)?;
             pcm.hw_params(&params)?;
         }
         let spec = AudioSpec {
@@ -33,24 +41,41 @@ impl Playback {
             channels: Some(2),
             format: Some(AudioFormat::S16LE),
         };
+        sdl3::hint::set("SDL_AUDIO_DEVICE_SAMPLE_FRAMES", "256");
         let stream = sdl
             .audio()?
             .default_playback_device()
             .open_device_stream(Some(&spec))?;
-        stream.resume()?;
         let (sender, input) = sync_channel(4);
         thread::spawn(move || {
             if let Err(e) = record(pcm, sender) {
                 eprintln!("Audio capture stopped: {e:#}");
             }
         });
-        Ok(Self { stream, input })
+        Ok(Self {
+            stream,
+            input,
+            playing: false,
+            muted: false,
+        })
     }
 
-    pub fn feed(&self, muted: bool) -> Result<()> {
+    pub fn feed(&mut self, muted: bool) -> Result<()> {
+        if muted != self.muted {
+            self.stream.set_gain(if muted { 0.0 } else { 1.0 })?;
+            self.muted = muted;
+        }
         for (samples, count) in self.input.try_iter() {
-            if !muted && self.stream.queued_bytes()? < (SAMPLES * 2 * 4) as i32 {
-                self.stream.put_data_i16(&samples[..count])?;
+            let queued = self.stream.queued_bytes()? / BYTES_PER_FRAME;
+            if self.playing && (queued == 0 || queued > MAX_QUEUED) {
+                self.stream.pause()?;
+                self.stream.clear()?;
+                self.playing = false;
+            }
+            self.stream.put_data_i16(&samples[..count])?;
+            if !self.playing && self.stream.queued_bytes()? / BYTES_PER_FRAME >= PREFILL {
+                self.stream.resume()?;
+                self.playing = true;
             }
         }
         Ok(())

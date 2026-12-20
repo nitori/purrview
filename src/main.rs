@@ -105,7 +105,7 @@ fn main() -> Result<()> {
                 _ => {}
             }
         }
-        if let Some(player) = &audio
+        if let Some(player) = &mut audio
             && let Err(e) = player.feed(muted)
         {
             eprintln!("Audio stopped: {e:#}");
