@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Purrview
+Comment=Watch the Elgato capture card
+Exec=purrview
+Icon=purrview
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=Elgato;HDMI;Capture;Console;

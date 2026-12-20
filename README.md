@@ -10,6 +10,10 @@ Nothing else. The name is "preview" with a cat in it, because "el gato" is
 Install Rust, SDL3, ALSA development files and pkg-config. On Arch the
 system packages are `sdl3`, `alsa-lib` and `pkgconf`.
 
+Run `sh install.sh` to build and install **Purrview** in your app launcher.
+The launcher uses `~/.local/bin/purrview`, so include `~/.local/bin` in
+your desktop session's PATH. Run the same command to update the installed copy.
+
 Run `cargo run --release` for 1080p60. The window follows the compositor's
 tiling and fits the entire picture with black borders. Press **F** or **F11**
 for fullscreen, **M** to mute or unmute, and **Q** or **Esc** to quit.
