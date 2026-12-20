@@ -5,6 +5,30 @@ picture fullscreen with as little input lag as possible, and play its sound.
 Nothing else. The name is "preview" with a cat in it, because "el gato" is
 "the cat".
 
+## Hardware support
+
+Purrview targets the **Elgato 4K S on Linux**. It finds video by the device
+name and V4L2 index 0, requests NV12, and opens ALSA `hw:S,0` for 48 kHz
+stereo S16_LE audio. It uses the default playback device. Other capture
+cards and multiple identical cards are currently unsupported. The viewer
+itself has no Omarchy, Hyprland or NVIDIA dependency.
+
+## Install on Omarchy
+
+Once hosted on GitHub, replace `OWNER` with the repository owner and run
+this in a terminal.
+
+```sh
+git clone --depth 1 https://github.com/OWNER/purrview.git && sh purrview/install.sh --omarchy
+```
+
+From an existing checkout, run `sh install.sh --omarchy`. Omarchy installs
+missing dependencies through pacman, which can prompt for a password.
+The build and launcher installation run as your user. Search for
+**Purrview** in the launcher. To update, run
+`git -C purrview pull --ff-only && sh purrview/install.sh --omarchy`
+from the parent directory.
+
 ## Running purrview
 
 Install Rust, SDL3, ALSA development files and pkg-config. On Arch the
