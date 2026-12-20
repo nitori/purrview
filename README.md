@@ -5,8 +5,25 @@ picture fullscreen with as little input lag as possible, and play its sound.
 Nothing else. The name is "preview" with a cat in it, because "el gato" is
 "the cat".
 
-Status: nothing is written yet. The repository holds a fresh `cargo init`.
-This document is the handover from the session in which the idea came up.
+## Running purrview
+
+Install Rust, SDL3, ALSA development files and pkg-config. On Arch the
+system packages are `sdl3`, `alsa-lib` and `pkgconf`.
+
+Run `cargo run --release` for 1080p60. The window follows the compositor's
+tiling and fits the entire picture with black borders. Press **F** or **F11**
+for fullscreen, **M** to mute or unmute, and **Q** or **Esc** to quit.
+
+Select a mode with `cargo run --release -- 1080p120`, `4k30` or `4k60`.
+The viewer requires uncompressed NV12. On the tested connection 4K tops
+out at 30 fps in NV12. Only MJPEG offers 4K60 there.
+
+The viewer opens the Elgato directly through V4L2 and keeps the newest
+mapped frame for SDL3 to display. ALSA captures from `hw:S,0` and SDL3
+plays to the default output. If capture is busy, video continues silently.
+See the audio troubleshooting notes below and restart after freeing the device.
+
+The following notes describe the original investigation.
 
 ## Why this exists
 
@@ -52,7 +69,7 @@ metadata node). The device number can change; find it by name.
 | 10-bit Y/UV 4:2:0 | 1920x1080 | ffmpeg could not use it |
 
 Frame rates for NV12: 1920x1080 at 25, 30, 50, 60 and 120 fps; 3840x2160 at
-25, 30, 50 and 60 fps. Sizes in between (2560x1440, 3440x1440, 2560x1080,
+25 and 30 fps on the latest check. Sizes in between (2560x1440, 3440x1440, 2560x1080,
 1280x720 and SD) are offered too.
 
 **Audio**: ALSA card with the id `S` (so `front:CARD=S,DEV=0` or `hw:S,0`). It
@@ -146,7 +163,7 @@ present frames correctly under explicit sync. Test fullscreen early.
   FiiO K7 USB DAC) with a small buffer, independent of the video path.
 - **Frame rate**: follow the card's mode, not a fixed 30.
 
-## Open decisions
+## Options considered before implementation
 
 - **Toolkit.** The user's first idea was GPUI (gpui.rs). The alternative is a
   plain window with a GPU library (`winit` + `wgpu`), with `v4l` for capture

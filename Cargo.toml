@@ -4,3 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+alsa = "0.12.2"
+anyhow = "1"
+sdl3 = { version = "0.23", features = ["use-pkg-config"] }
+rscam = { version = "0.5", features = ["no_wrapper"] }
